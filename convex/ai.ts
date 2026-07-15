@@ -1,0 +1,123 @@
+"use node"
+
+import Anthropic from "@anthropic-ai/sdk"
+import { v } from "convex/values"
+import { action } from "./_generated/server"
+import { internal } from "./_generated/api"
+import type { Id } from "./_generated/dataModel"
+
+const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+
+function buildPrompt(
+  name: string | undefined,
+  data: {
+    q1: string; q2: string; q3?: string; q4: string; q5: string
+    q6?: string; q7?: string; q8: string; q9: string; q10: string
+  }
+): string {
+  const q3Label: Record<string, string> = {
+    yes: "Yes", no: "No", multiple: "Multiple times"
+  }
+  const q6Label: Record<string, string> = {
+    very_fast: "Very fast", normal: "Normal pace", slow: "Taking it slow"
+  }
+  const q7Label: Record<string, string> = {
+    yes: "Yes", no: "No", didnt_come_up: "Didn't come up"
+  }
+
+  const lines: string[] = [
+    `Prospect name: ${name || "Unknown"}`,
+    data.q1 && `Job / profession: ${data.q1}`,
+    data.q2 && `Their ideal partner description: ${data.q2}`,
+    data.q3 && `Mentioned parents more than twice: ${q3Label[data.q3] ?? data.q3}`,
+    data.q4 && `What they said about your career: ${data.q4}`,
+    data.q5 && `Conditions or expectations mentioned: ${data.q5}`,
+    data.q6 && `How quickly they want to decide: ${q6Label[data.q6] ?? data.q6}`,
+    data.q7 && `Shared financial details openly: ${q7Label[data.q7] ?? data.q7}`,
+    data.q8 && `How they talked about past relationships: ${data.q8}`,
+    data.q9 && `Hobbies and interests: ${data.q9}`,
+    data.q10 && `Gut feeling after talking to them: ${data.q10}`,
+  ].filter(Boolean) as string[]
+
+  return lines.join("\n")
+}
+
+export const generateCard = action({
+  args: {
+    name: v.optional(v.string()),
+    photoPreview: v.optional(v.string()),
+    formData: v.object({
+      q1: v.string(),
+      q2: v.string(),
+      q3: v.optional(v.string()),
+      q4: v.string(),
+      q5: v.string(),
+      q6: v.optional(v.string()),
+      q7: v.optional(v.string()),
+      q8: v.string(),
+      q9: v.string(),
+      q10: v.string(),
+    }),
+  },
+  handler: async (ctx, args): Promise<{ prospectId: Id<"prospects"> }> => {
+    const prospectId: Id<"prospects"> = await ctx.runMutation(internal.prospects.create, {
+      name: args.name,
+      photoPreview: args.photoPreview,
+      formData: args.formData,
+    })
+
+    try {
+      const prospectDetails = buildPrompt(args.name, args.formData)
+
+      const message = await client.messages.create({
+        model: "claude-sonnet-4-5",
+        max_tokens: 1024,
+        system: `You are Aunty Ji — a sharp, witty, slightly dramatic South Asian aunty who has seen every type of rishta imaginable and has zero patience for red flags. You are rating a marriage prospect for a user. Be warm but brutally honest. Your verdicts are short, punchy, and memorable — equal parts loving and savage.
+
+Respond ONLY with a valid JSON object in this exact shape:
+{
+  "overallScore": <number 1-10, one decimal allowed>,
+  "verdict": "<one punchy aunty-style verdict, max 15 words>",
+  "categories": [
+    { "name": "Career & Stability", "score": <1-10>, "comment": "<20 words max>" },
+    { "name": "Family Values", "score": <1-10>, "comment": "<20 words max>" },
+    { "name": "Compatibility", "score": <1-10>, "comment": "<20 words max>" },
+    { "name": "Communication", "score": <1-10>, "comment": "<20 words max>" },
+    { "name": "Gut Feeling", "score": <1-10>, "comment": "<20 words max>" }
+  ],
+  "greenFlags": ["<flag>", "<flag>"],
+  "redFlags": ["<flag>"],
+  "auntysNote": "<2-3 sentences in aunty's voice — warm, funny, and specific to the details given>"
+}
+
+If information is missing for a category, give a neutral score of 5 and note it. greenFlags and redFlags are arrays of strings (0-3 each). Do not include any text outside the JSON.`,
+        messages: [
+          {
+            role: "user",
+            content: `Please evaluate this prospect:\n\n${prospectDetails}`,
+          },
+        ],
+      })
+
+      const raw = message.content[0].type === "text" ? message.content[0].text : ""
+      console.log("[generateCard] raw response:", raw)
+
+      // Strip markdown code fences if present (Claude sometimes wraps JSON in ```json ... ```)
+      const jsonText = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim()
+      const result = JSON.parse(jsonText)
+
+      await ctx.runMutation(internal.prospects.updateResult, {
+        id: prospectId,
+        result,
+      })
+
+      return { prospectId }
+    } catch (err) {
+      console.error("[generateCard] error:", err)
+      await ctx.runMutation(internal.prospects.setError, { id: prospectId })
+      throw new Error(
+        `Failed to generate card: ${err instanceof Error ? err.message : String(err)}`
+      )
+    }
+  },
+})

@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAction } from 'convex/react'
+import { api } from '../../convex/_generated/api'
 
 type Q3Option = 'yes' | 'no' | 'multiple'
 type Q6Option = 'very_fast' | 'normal' | 'slow'
@@ -129,6 +131,8 @@ export default function CheckNewPage() {
   const [searchParams] = useSearchParams()
   const isVoiceMode = searchParams.get('voice') === 'true'
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const generateCard = useAction(api.ai.generateCard)
+  const [isGenerating, setIsGenerating] = useState(false)
 
   const [form, setForm] = useState<FormState>({
     prospectName: '',
@@ -141,6 +145,25 @@ export default function CheckNewPage() {
   const [activeRecording, setActiveRecording] = useState<string | null>(
     isVoiceMode ? 'q1' : null,
   )
+
+  const handleGenerate = async () => {
+    setIsGenerating(true)
+    try {
+      const { prospectId } = await generateCard({
+        name: form.prospectName || undefined,
+        photoPreview: form.photoPreview || undefined,
+        formData: {
+          q1: form.q1, q2: form.q2, q3: form.q3 ?? undefined,
+          q4: form.q4, q5: form.q5, q6: form.q6 ?? undefined,
+          q7: form.q7 ?? undefined, q8: form.q8, q9: form.q9, q10: form.q10,
+        },
+      })
+      navigate(`/result/${prospectId}`)
+    } catch {
+      alert('Something went wrong. Please try again.')
+      setIsGenerating(false)
+    }
+  }
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -360,12 +383,26 @@ export default function CheckNewPage() {
         <div className="pt-2 pb-8">
           <button
             type="button"
-            className="w-full py-4 rounded-2xl bg-primary text-surface font-bold text-base flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-transform"
+            onClick={handleGenerate}
+            disabled={isGenerating}
+            className="w-full py-4 rounded-2xl bg-primary text-surface font-bold text-base flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-transform disabled:opacity-70 disabled:active:scale-100"
           >
-            Generate My Card
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-5 h-5">
-              <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            {isGenerating ? (
+              <>
+                <svg className="w-5 h-5 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Aunty Ji is deliberating…
+              </>
+            ) : (
+              <>
+                Generate My Card
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-5 h-5">
+                  <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </>
+            )}
           </button>
           <p className="text-center text-xs text-gray-400 mt-2.5">
             None of the above is mandatory — answer what you know
