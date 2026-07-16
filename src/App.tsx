@@ -1,11 +1,26 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { useConvexAuth, useMutation } from 'convex/react'
+import { api } from '../convex/_generated/api'
 import BottomNav from './components/BottomNav'
+import AuthScreen from './components/AuthScreen'
 import CheckPage from './pages/CheckPage'
 import CheckNewPage from './pages/CheckNewPage'
 import ProspectsPage from './pages/ProspectsPage'
 import RankingsPage from './pages/RankingsPage'
 import ProfilePage from './pages/ProfilePage'
 import ResultPage from './pages/ResultPage'
+
+function LoadingScreen() {
+  return (
+    <div className="flex h-full items-center justify-center bg-primary">
+      <svg className="w-10 h-10 animate-spin text-accent" viewBox="0 0 24 24" fill="none">
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+      </svg>
+    </div>
+  )
+}
 
 function AppLayout() {
   const location = useLocation()
@@ -23,6 +38,7 @@ function AppLayout() {
           <Route path="/prospects" element={<ProspectsPage />} />
           <Route path="/rankings" element={<RankingsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       {!isSubPage && <BottomNav />}
@@ -30,10 +46,25 @@ function AppLayout() {
   )
 }
 
+function AuthGate() {
+  const { isLoading, isAuthenticated } = useConvexAuth()
+  const upsertUser = useMutation(api.users.upsertUser)
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      void upsertUser()
+    }
+  }, [isAuthenticated, upsertUser])
+
+  if (isLoading) return <LoadingScreen />
+  if (!isAuthenticated) return <AuthScreen />
+  return <AppLayout />
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <AppLayout />
+      <AuthGate />
     </BrowserRouter>
   )
 }

@@ -9,7 +9,10 @@
  */
 
 import type * as ai from "../ai.js";
+import type * as auth from "../auth.js";
+import type * as http from "../http.js";
 import type * as prospects from "../prospects.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -19,7 +22,10 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   ai: typeof ai;
+  auth: typeof auth;
+  http: typeof http;
   prospects: typeof prospects;
+  users: typeof users;
 }>;
 
 /**

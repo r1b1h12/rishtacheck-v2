@@ -1,12 +1,19 @@
+import { useAuthActions } from '@convex-dev/auth/react'
+import { useQuery } from 'convex/react'
+import { api } from '../../convex/_generated/api'
+
+const preferenceCategories = [
+  { label: 'Values', emoji: '🌿' },
+  { label: 'Lifestyle', emoji: '✨' },
+  { label: 'Career', emoji: '💼' },
+  { label: 'Family', emoji: '🏡' },
+  { label: 'Religion', emoji: '🌙' },
+  { label: 'Location', emoji: '📍' },
+]
+
 export default function ProfilePage() {
-  const preferenceCategories = [
-    { label: 'Values', emoji: '🌿' },
-    { label: 'Lifestyle', emoji: '✨' },
-    { label: 'Career', emoji: '💼' },
-    { label: 'Family', emoji: '🏡' },
-    { label: 'Religion', emoji: '🌙' },
-    { label: 'Location', emoji: '📍' },
-  ]
+  const { signOut } = useAuthActions()
+  const user = useQuery(api.users.getCurrentUser)
 
   return (
     <div className="flex flex-col h-full bg-surface">
@@ -15,42 +22,33 @@ export default function ProfilePage() {
         <p className="text-accent text-xs font-semibold tracking-widest uppercase mb-4">
           My Profile
         </p>
-        {/* Avatar */}
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-white/10 border-2 border-accent/40 flex items-center justify-center shrink-0">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#faf8f3" strokeWidth={1.5} className="w-8 h-8 opacity-70">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 20c0-4.418 3.582-8 8-8s8 3.582 8 8" strokeLinecap="round" />
-            </svg>
-          </div>
-          <div>
-            <h1 className="text-surface text-xl font-bold">Your Name</h1>
-            <p className="text-surface/50 text-sm mt-0.5">Set up your profile for deeper analysis</p>
+          {user?.image ? (
+            <img
+              src={user.image}
+              alt={user.name ?? 'Profile'}
+              className="w-16 h-16 rounded-full object-cover border-2 border-accent/40 shrink-0"
+            />
+          ) : (
+            <div className="w-16 h-16 rounded-full bg-white/10 border-2 border-accent/40 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#faf8f3" strokeWidth={1.5} className="w-8 h-8 opacity-70">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4.418 3.582-8 8-8s8 3.582 8 8" strokeLinecap="round" />
+              </svg>
+            </div>
+          )}
+          <div className="min-w-0">
+            <h1 className="text-surface text-xl font-bold truncate">
+              {user?.name ?? 'Loading…'}
+            </h1>
+            <p className="text-surface/50 text-sm mt-0.5 truncate">
+              {user?.email ?? ''}
+            </p>
           </div>
         </div>
       </header>
 
       <div className="flex-1 overflow-y-auto px-5 py-5 pb-28 space-y-5">
-        {/* Profile setup card */}
-        <div className="rounded-2xl bg-white border border-surface-dark overflow-hidden">
-          <div className="px-4 py-3 border-b border-surface-dark">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">Profile Setup</p>
-          </div>
-          {[
-            { label: 'Name', placeholder: 'Your full name' },
-            { label: 'Age', placeholder: 'Your age' },
-            { label: 'City', placeholder: 'Where are you based?' },
-          ].map((field) => (
-            <div key={field.label} className="flex items-center px-4 py-3.5 border-b border-surface-dark/60 last:border-0">
-              <span className="text-sm font-medium text-gray-700 w-20 shrink-0">{field.label}</span>
-              <span className="text-sm text-gray-400 flex-1">{field.placeholder}</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="#c8972b" strokeWidth={2} className="w-4 h-4 shrink-0">
-                <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-          ))}
-        </div>
-
         {/* My Preferences */}
         <div className="rounded-2xl bg-white border border-surface-dark overflow-hidden">
           <div className="px-4 py-3 border-b border-surface-dark flex items-center justify-between">
@@ -71,23 +69,23 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Stats */}
+        {/* Account */}
         <div className="rounded-2xl bg-white border border-surface-dark overflow-hidden">
           <div className="px-4 py-3 border-b border-surface-dark">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">My Stats</p>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">Account</p>
           </div>
-          <div className="grid grid-cols-3 divide-x divide-surface-dark">
-            {[
-              { value: '0', label: 'Prospects' },
-              { value: '0', label: 'Checks Run' },
-              { value: '—', label: 'Top Score' },
-            ].map((stat) => (
-              <div key={stat.label} className="flex flex-col items-center py-4">
-                <span className="text-2xl font-bold text-primary">{stat.value}</span>
-                <span className="text-xs text-gray-400 mt-0.5">{stat.label}</span>
-              </div>
-            ))}
-          </div>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="w-full flex items-center px-4 py-4 gap-3 active:bg-red-50 transition-colors"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="#9b2335" strokeWidth={2} className="w-5 h-5 shrink-0">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" strokeLinecap="round" strokeLinejoin="round" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <span className="text-sm font-medium text-primary">Sign out</span>
+          </button>
         </div>
       </div>
     </div>

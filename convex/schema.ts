@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
+import { authTables } from "@convex-dev/auth/server"
 
 const resultSchema = v.object({
   overallScore: v.number(),
@@ -13,7 +14,23 @@ const resultSchema = v.object({
 })
 
 export default defineSchema({
+  ...authTables,
+  // Override authTables.users to add tokenIdentifier for stable per-session lookup
+  users: defineTable({
+    name: v.optional(v.string()),
+    image: v.optional(v.string()),
+    email: v.optional(v.string()),
+    emailVerificationTime: v.optional(v.number()),
+    phone: v.optional(v.string()),
+    phoneVerificationTime: v.optional(v.number()),
+    isAnonymous: v.optional(v.boolean()),
+    tokenIdentifier: v.optional(v.string()),
+  })
+    .index("email", ["email"])
+    .index("phone", ["phone"])
+    .index("by_token", ["tokenIdentifier"]),
   prospects: defineTable({
+    userId: v.id("users"),
     name: v.optional(v.string()),
     photoPreview: v.optional(v.string()),
     formData: v.object({
@@ -31,5 +48,5 @@ export default defineSchema({
     result: v.optional(resultSchema),
     status: v.union(v.literal("pending"), v.literal("done"), v.literal("error")),
     isSaved: v.optional(v.boolean()),
-  }),
+  }).index("by_user", ["userId"]),
 })

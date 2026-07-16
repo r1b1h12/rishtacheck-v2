@@ -1,6 +1,7 @@
 "use node"
 
 import Anthropic from "@anthropic-ai/sdk"
+import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import { action } from "./_generated/server"
 import { internal } from "./_generated/api"
@@ -60,7 +61,11 @@ export const generateCard = action({
     }),
   },
   handler: async (ctx, args): Promise<{ prospectId: Id<"prospects"> }> => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) throw new Error("Unauthenticated")
+
     const prospectId: Id<"prospects"> = await ctx.runMutation(internal.prospects.create, {
+      userId,
       name: args.name,
       photoPreview: args.photoPreview,
       formData: args.formData,

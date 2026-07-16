@@ -1,8 +1,10 @@
 import { v } from "convex/values"
+import { getAuthUserId } from "@convex-dev/auth/server"
 import { internalMutation, mutation, query } from "./_generated/server"
 
 export const create = internalMutation({
   args: {
+    userId: v.id("users"),
     name: v.optional(v.string()),
     photoPreview: v.optional(v.string()),
     formData: v.object({
@@ -52,17 +54,34 @@ export const setError = internalMutation({
 export const markSaved = mutation({
   args: { id: v.id("prospects") },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) throw new Error("Unauthenticated")
+    const prospect = await ctx.db.get(args.id)
+    if (!prospect || prospect.userId !== userId) throw new Error("Not found")
     await ctx.db.patch(args.id, { isSaved: true })
   },
 })
 
 export const get = query({
   args: { id: v.id("prospects") },
-  handler: async (ctx, args) => ctx.db.get(args.id),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) return null
+    const prospect = await ctx.db.get(args.id)
+    if (!prospect || prospect.userId !== userId) return null
+    return prospect
+  },
 })
 
 export const list = query({
   args: {},
-  handler: async (ctx) =>
-    ctx.db.query("prospects").order("desc").take(20),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) return []
+    return ctx.db
+      .query("prospects")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .order("desc")
+      .take(20)
+  },
 })
