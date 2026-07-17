@@ -55,6 +55,15 @@ function buildPreferencesBlock(
   return lines.join("\n")
 }
 
+function isAllBlank(data: {
+  q1: string; q2: string; q3?: string; q4: string; q5: string
+  q6?: string; q7?: string; q8: string; q9: string; q10: string
+}): boolean {
+  return [data.q1, data.q2, data.q3, data.q4, data.q5,
+          data.q6, data.q7, data.q8, data.q9, data.q10]
+    .every((f) => !f || f.trim() === "")
+}
+
 function buildPrompt(
   name: string | undefined,
   data: {
@@ -116,6 +125,21 @@ export const generateCard = action({
       photoPreview: args.photoPreview,
       formData: args.formData,
     })
+
+    if (isAllBlank(args.formData)) {
+      await ctx.runMutation(internal.prospects.updateResult, {
+        id: prospectId,
+        result: {
+          overallScore: null,
+          verdict: "Beta, kuchh toh bol! Aunty ke paas koi information hi nahi hai. 🤔",
+          categories: [],
+          greenFlags: [],
+          redFlags: [],
+          auntysNote: "Pehle prospect se thodi baat karo, phir aunty ko batao!",
+        },
+      })
+      return { prospectId }
+    }
 
     try {
       const preferences = await ctx.runQuery(internal.preferences.getByUserId, { userId })

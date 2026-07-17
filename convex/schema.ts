@@ -3,7 +3,7 @@ import { v } from "convex/values"
 import { authTables } from "@convex-dev/auth/server"
 
 const resultSchema = v.object({
-  overallScore: v.number(),
+  overallScore: v.union(v.number(), v.null()),
   verdict: v.string(),
   categories: v.array(
     v.object({ name: v.string(), score: v.number(), comment: v.string() })

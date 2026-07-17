@@ -14,6 +14,7 @@ export default function CheckPage() {
   )
 
   const savedCount = prospects?.filter((p) => p.isSaved).length ?? 0
+  const doneProspects = prospects?.filter((p) => p.status === 'done') ?? []
   const allPrefsSet = PREF_CATEGORY_KEYS.every((key) =>
     preferences?.some((p) => p.category === key && p.selectedChips.length > 0)
   )
@@ -110,24 +111,46 @@ export default function CheckPage() {
           </svg>
         </button>
 
-        {/* Divider */}
-        <div className="flex items-center gap-3 py-2">
-          <div className="flex-1 h-px bg-surface-dark" />
-          <span className="text-xs text-gray-400 font-medium">recent checks</span>
-          <div className="flex-1 h-px bg-surface-dark" />
-        </div>
-
-        {/* Empty state */}
-        <div className="text-center py-10">
-          <div className="w-16 h-16 rounded-full bg-surface-dim flex items-center justify-center mx-auto mb-4">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#c8972b" strokeWidth={1.5} className="w-8 h-8 opacity-60">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m16.5 16.5 3.5 3.5" strokeLinecap="round" />
-            </svg>
-          </div>
-          <p className="text-gray-500 text-sm">No checks yet</p>
-          <p className="text-gray-400 text-xs mt-1">Your recent scorecards will appear here</p>
-        </div>
+        {/* Recent checks — only shown when the user has done at least one check */}
+        {doneProspects.length > 0 && (
+          <>
+            <div className="flex items-center gap-3 py-2">
+              <div className="flex-1 h-px bg-surface-dark" />
+              <span className="text-xs text-gray-400 font-medium">recent checks</span>
+              <div className="flex-1 h-px bg-surface-dark" />
+            </div>
+            {doneProspects.slice(0, 5).map((p) => (
+              <button
+                key={p._id}
+                onClick={() => navigate(`/result/${p._id}`)}
+                className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white border border-surface-dark shadow-sm active:scale-[0.98] transition-transform"
+              >
+                <div className="w-9 h-9 rounded-full bg-surface-dim flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#9b2335" strokeWidth={1.8} className="w-4 h-4">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-4.418 3.582-8 8-8s8 3.582 8 8" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <div className="flex-1 text-left min-w-0">
+                  <p className="font-semibold text-gray-800 text-sm truncate">
+                    {p.name || 'Unknown Prospect'}
+                  </p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {p.result?.overallScore != null
+                      ? `${p.result.overallScore}/10 · `
+                      : ''}
+                    {new Date(p._creationTime).toLocaleDateString('en-GB', {
+                      day: 'numeric', month: 'short',
+                    })}
+                  </p>
+                </div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="#9b2335" strokeWidth={2} className="w-4 h-4 shrink-0">
+                  <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            ))}
+          </>
+        )}
       </div>
     </div>
   )

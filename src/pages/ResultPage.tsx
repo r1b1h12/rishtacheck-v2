@@ -9,9 +9,7 @@ function ScoreRing({ score }: { score: number }) {
   const r = 42
   const circ = 2 * Math.PI * r
   const dash = pct * circ
-
-  const color =
-    score >= 7.5 ? '#22a567' : score >= 5 ? '#c8972b' : '#9b2335'
+  const color = score >= 7.5 ? '#22a567' : score >= 5 ? '#c8972b' : '#9b2335'
 
   return (
     <div className="relative w-28 h-28 flex items-center justify-center">
@@ -43,10 +41,7 @@ function ScoreBar({ score, label, comment }: { score: number; label: string; com
         <span className="text-sm font-bold text-gray-800">{score}/10</span>
       </div>
       <div className="h-2 rounded-full bg-surface-dim overflow-hidden">
-        <div
-          className={`h-full rounded-full ${color} transition-all duration-700`}
-          style={{ width: `${pct}%` }}
-        />
+        <div className={`h-full rounded-full ${color} transition-all duration-700`} style={{ width: `${pct}%` }} />
       </div>
       {comment && <p className="text-xs text-gray-400 leading-relaxed">{comment}</p>}
     </div>
@@ -61,12 +56,19 @@ export default function ResultPage() {
   const prospect = useQuery(api.prospects.get, { id: id as Id<'prospects'> })
   const markSaved = useMutation(api.prospects.markSaved)
   const [saveState, setSaveState] = useState<SaveState>('idle')
+  const [copyState, setCopyState] = useState<'idle' | 'copied'>('idle')
 
   const handleSave = async () => {
     setSaveState('saving')
     await markSaved({ id: id as Id<'prospects'> })
     setSaveState('saved')
     setTimeout(() => navigate('/prospects'), 1500)
+  }
+
+  const handleShare = async () => {
+    await navigator.clipboard.writeText(window.location.href)
+    setCopyState('copied')
+    setTimeout(() => setCopyState('idle'), 2000)
   }
 
   if (prospect === undefined) {
@@ -109,6 +111,7 @@ export default function ResultPage() {
   }
 
   const { result } = prospect
+  const hasScore = result.overallScore !== null
 
   return (
     <div className="flex flex-col h-full bg-surface">
@@ -140,16 +143,22 @@ export default function ResultPage() {
       </header>
 
       <div className="flex-1 overflow-y-auto px-4 py-5 pb-10 space-y-4">
-        {/* Score card */}
-        <div className="bg-white rounded-2xl border border-surface-dark overflow-hidden">
-          <div className="flex items-center gap-5 px-5 py-5">
-            <ScoreRing score={result.overallScore} />
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Overall Score</p>
-              <p className="text-gray-800 font-bold text-base leading-snug">"{result.verdict}"</p>
+        {/* Score card — hidden when overallScore is null */}
+        {hasScore ? (
+          <div className="bg-white rounded-2xl border border-surface-dark overflow-hidden">
+            <div className="flex items-center gap-5 px-5 py-5">
+              <ScoreRing score={result.overallScore as number} />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Overall Score</p>
+                <p className="text-gray-800 font-bold text-base leading-snug">"{result.verdict}"</p>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-surface-dark px-5 py-5 text-center">
+            <p className="text-gray-800 font-bold text-base leading-snug">"{result.verdict}"</p>
+          </div>
+        )}
 
         {/* Aunty's note */}
         <div className="bg-primary/5 border border-primary/15 rounded-2xl px-4 py-4">
@@ -157,17 +166,19 @@ export default function ResultPage() {
           <p className="text-sm text-gray-700 leading-relaxed italic">"{result.auntysNote}"</p>
         </div>
 
-        {/* Category scores */}
-        <div className="bg-white rounded-2xl border border-surface-dark overflow-hidden">
-          <div className="px-4 py-3 border-b border-surface-dark">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">Breakdown</p>
+        {/* Category scores — only when there are categories */}
+        {result.categories.length > 0 && (
+          <div className="bg-white rounded-2xl border border-surface-dark overflow-hidden">
+            <div className="px-4 py-3 border-b border-surface-dark">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">Breakdown</p>
+            </div>
+            <div className="px-4 py-4 space-y-4">
+              {result.categories.map((cat) => (
+                <ScoreBar key={cat.name} label={cat.name} score={cat.score} comment={cat.comment} />
+              ))}
+            </div>
           </div>
-          <div className="px-4 py-4 space-y-4">
-            {result.categories.map((cat) => (
-              <ScoreBar key={cat.name} label={cat.name} score={cat.score} comment={cat.comment} />
-            ))}
-          </div>
-        </div>
+        )}
 
         {/* Green flags */}
         {result.greenFlags.length > 0 && (
@@ -211,10 +222,28 @@ export default function ResultPage() {
           </div>
         )}
 
+        {/* Share button */}
+        <button
+          type="button"
+          onClick={handleShare}
+          className="w-full py-4 rounded-2xl font-bold text-base flex items-center justify-center gap-2 bg-accent text-primary active:scale-[0.98] transition-transform"
+        >
+          {copyState === 'copied' ? (
+            'Link copied! 🌸'
+          ) : (
+            <>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" strokeLinecap="round" strokeLinejoin="round" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" strokeLinecap="round" />
+              </svg>
+              Share Result
+            </>
+          )}
+        </button>
+
         {/* Save / View in My Prospects */}
         {saveState !== 'idle' ? (
-          // Mid-save or just saved — hold this state for the full 1.5 s even after
-          // Convex reactively flips prospect.isSaved to true
           <button
             type="button"
             disabled

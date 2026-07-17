@@ -38,7 +38,7 @@ function ProspectCard({ prospect, onTap }: { prospect: Prospect; onTap: () => vo
         <p className="text-xs text-gray-400 mt-0.5">{formatDate(prospect._creationTime)}</p>
       </div>
 
-      {prospect.result && (
+      {prospect.result?.overallScore != null && (
         <span className="shrink-0 text-sm font-bold text-primary">
           {prospect.result.overallScore.toFixed(1)}
           <span className="text-xs font-normal text-gray-400">/10</span>

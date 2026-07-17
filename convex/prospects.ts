@@ -29,7 +29,7 @@ export const updateResult = internalMutation({
   args: {
     id: v.id("prospects"),
     result: v.object({
-      overallScore: v.number(),
+      overallScore: v.union(v.number(), v.null()),
       verdict: v.string(),
       categories: v.array(
         v.object({ name: v.string(), score: v.number(), comment: v.string() })
