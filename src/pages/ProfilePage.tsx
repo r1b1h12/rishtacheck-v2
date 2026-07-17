@@ -1,19 +1,24 @@
 import { useAuthActions } from '@convex-dev/auth/react'
 import { useQuery } from 'convex/react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../../convex/_generated/api'
 
-const preferenceCategories = [
-  { label: 'Values', emoji: '🌿' },
-  { label: 'Lifestyle', emoji: '✨' },
-  { label: 'Career', emoji: '💼' },
-  { label: 'Family', emoji: '🏡' },
-  { label: 'Religion', emoji: '🌙' },
-  { label: 'Location', emoji: '📍' },
+const PREF_CATEGORIES = [
+  { key: 'values', label: 'Values', emoji: '🌿' },
+  { key: 'lifestyle', label: 'Lifestyle', emoji: '✨' },
+  { key: 'career', label: 'Career', emoji: '💼' },
+  { key: 'family', label: 'Family', emoji: '🏡' },
 ]
 
 export default function ProfilePage() {
   const { signOut } = useAuthActions()
+  const navigate = useNavigate()
   const user = useQuery(api.users.getCurrentUser)
+  const preferences = useQuery(api.preferences.getPreferences)
+
+  function prefCount(key: string) {
+    return preferences?.find((p) => p.category === key)?.selectedChips.length ?? 0
+  }
 
   return (
     <div className="flex flex-col h-full bg-surface">
@@ -51,21 +56,35 @@ export default function ProfilePage() {
       <div className="flex-1 overflow-y-auto px-5 py-5 pb-28 space-y-5">
         {/* My Preferences */}
         <div className="rounded-2xl bg-white border border-surface-dark overflow-hidden">
-          <div className="px-4 py-3 border-b border-surface-dark flex items-center justify-between">
+          <div className="px-4 py-3 border-b border-surface-dark">
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">My Preferences</p>
-            <button className="text-xs text-accent font-semibold">+ Add</button>
           </div>
-          <div className="grid grid-cols-3 divide-x divide-y divide-surface-dark">
-            {preferenceCategories.map((cat) => (
-              <button
-                key={cat.label}
-                className="flex flex-col items-center py-4 gap-1.5 active:bg-surface-dim transition-colors"
-              >
-                <span className="text-xl">{cat.emoji}</span>
-                <span className="text-xs font-medium text-gray-600">{cat.label}</span>
-                <span className="text-[10px] text-gray-400">0 set</span>
-              </button>
-            ))}
+          <div className="grid grid-cols-2 divide-x divide-y divide-surface-dark">
+            {PREF_CATEGORIES.map((cat) => {
+              const count = prefCount(cat.key)
+              const hasPrefs = count > 0
+              return (
+                <button
+                  key={cat.key}
+                  onClick={() => navigate(`/profile/preferences/${cat.key}`)}
+                  className="flex flex-col items-center py-5 gap-1.5 active:bg-surface-dim transition-colors relative"
+                >
+                  <span className="text-2xl">{cat.emoji}</span>
+                  <span className="text-xs font-semibold text-gray-700">{cat.label}</span>
+                  {hasPrefs ? (
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] font-medium text-accent">{count} set</span>
+                      <svg viewBox="0 0 16 16" fill="none" className="w-3.5 h-3.5 text-accent">
+                        <circle cx="8" cy="8" r="7" fill="currentColor" fillOpacity={0.15} />
+                        <path d="M5 8l2 2 4-4" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                  ) : (
+                    <span className="text-[10px] text-gray-400">Tap to set</span>
+                  )}
+                </button>
+              )
+            })}
           </div>
         </div>
 

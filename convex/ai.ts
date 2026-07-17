@@ -9,6 +9,52 @@ import type { Id } from "./_generated/dataModel"
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
+const CATEGORY_LABELS: Record<string, string> = {
+  values: "Values",
+  lifestyle: "Lifestyle",
+  career: "Career",
+  family: "Family",
+}
+
+function buildPreferencesBlock(
+  preferences: Array<{
+    category: string
+    selectedChips: string[]
+    freeText?: string
+    isNegotiable: boolean
+  }>
+): string {
+  const withChips = preferences.filter((p) => p.selectedChips.length > 0)
+  if (withChips.length === 0) return ""
+
+  const nonNeg = withChips.filter((p) => !p.isNegotiable)
+  const neg = withChips.filter((p) => p.isNegotiable)
+
+  const lines: string[] = ["THE USER'S PREFERENCES FOR THEIR IDEAL PARTNER:"]
+
+  if (nonNeg.length > 0) {
+    lines.push(
+      "\nNon-negotiable (deal breakers) — if the prospect conflicts with any of these, flag it explicitly as a red flag:"
+    )
+    for (const p of nonNeg) {
+      const label = CATEGORY_LABELS[p.category] ?? p.category
+      const chips = p.selectedChips.join(", ")
+      lines.push(`  • ${label}: ${chips}${p.freeText ? ` — ${p.freeText}` : ""}`)
+    }
+  }
+
+  if (neg.length > 0) {
+    lines.push("\nPreferred (flexible):")
+    for (const p of neg) {
+      const label = CATEGORY_LABELS[p.category] ?? p.category
+      const chips = p.selectedChips.join(", ")
+      lines.push(`  • ${label}: ${chips}${p.freeText ? ` — ${p.freeText}` : ""}`)
+    }
+  }
+
+  return lines.join("\n")
+}
+
 function buildPrompt(
   name: string | undefined,
   data: {
@@ -72,12 +118,20 @@ export const generateCard = action({
     })
 
     try {
+      const preferences = await ctx.runQuery(internal.preferences.getByUserId, { userId })
+      const preferencesBlock = buildPreferencesBlock(preferences)
       const prospectDetails = buildPrompt(args.name, args.formData)
+
+      const userMessage = preferencesBlock
+        ? `${preferencesBlock}\n\nNow evaluate this prospect against those preferences:\n\n${prospectDetails}`
+        : `Please evaluate this prospect:\n\n${prospectDetails}`
 
       const message = await client.messages.create({
         model: "claude-sonnet-4-5",
         max_tokens: 1024,
         system: `You are Aunty Ji — a sharp, witty, slightly dramatic South Asian aunty who has seen every type of rishta imaginable and has zero patience for red flags. You are rating a marriage prospect for a user. Be warm but brutally honest. Your verdicts are short, punchy, and memorable — equal parts loving and savage.
+
+When the user has specified non-negotiable preferences, check the prospect against each one. Any conflict with a non-negotiable must appear in redFlags, prefixed with "⚠️ Deal breaker:".
 
 Respond ONLY with a valid JSON object in this exact shape:
 {
@@ -99,7 +153,7 @@ If information is missing for a category, give a neutral score of 5 and note it.
         messages: [
           {
             role: "user",
-            content: `Please evaluate this prospect:\n\n${prospectDetails}`,
+            content: userMessage,
           },
         ],
       })

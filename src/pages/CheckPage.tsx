@@ -1,7 +1,28 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQuery } from 'convex/react'
+import { api } from '../../convex/_generated/api'
+
+const PREF_CATEGORY_KEYS = ['values', 'lifestyle', 'career', 'family']
 
 export default function CheckPage() {
   const navigate = useNavigate()
+  const prospects = useQuery(api.prospects.list)
+  const preferences = useQuery(api.preferences.getPreferences)
+  const [nudgeDismissed, setNudgeDismissed] = useState(
+    () => localStorage.getItem('nudge-prefs-dismissed') === 'true'
+  )
+
+  const savedCount = prospects?.filter((p) => p.isSaved).length ?? 0
+  const allPrefsSet = PREF_CATEGORY_KEYS.every((key) =>
+    preferences?.some((p) => p.category === key && p.selectedChips.length > 0)
+  )
+  const showNudge = savedCount >= 2 && !allPrefsSet && !nudgeDismissed
+
+  function dismissNudge() {
+    localStorage.setItem('nudge-prefs-dismissed', 'true')
+    setNudgeDismissed(true)
+  }
 
   return (
     <div className="flex flex-col h-full bg-surface">
@@ -19,6 +40,35 @@ export default function CheckPage() {
       </header>
 
       <div className="flex-1 overflow-y-auto px-5 py-6 pb-28 space-y-4">
+        {/* Preference nudge banner */}
+        {showNudge && (
+          <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-accent/10 border border-accent/30">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#c8972b" strokeWidth={1.8} className="w-5 h-5 shrink-0 mt-0.5">
+              <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+              <path d="M12 8v4M12 16h.01" strokeLinecap="round" />
+            </svg>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-accent leading-snug">
+                Get more accurate analysis
+              </p>
+              <button
+                onClick={() => navigate('/profile')}
+                className="text-xs text-accent/80 underline underline-offset-2 mt-0.5 text-left"
+              >
+                Complete your preference profile →
+              </button>
+            </div>
+            <button
+              onClick={dismissNudge}
+              className="text-accent/50 active:text-accent transition-colors shrink-0"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4">
+                <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+        )}
+
         {/* New prospect CTA */}
         <button
           onClick={() => navigate('/check/new')}

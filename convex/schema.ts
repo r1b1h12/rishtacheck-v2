@@ -49,4 +49,14 @@ export default defineSchema({
     status: v.union(v.literal("pending"), v.literal("done"), v.literal("error")),
     isSaved: v.optional(v.boolean()),
   }).index("by_user", ["userId"]),
+  preferences: defineTable({
+    userId: v.id("users"),
+    category: v.string(),
+    selectedChips: v.array(v.string()),
+    freeText: v.optional(v.string()),
+    isNegotiable: v.boolean(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_category", ["userId", "category"]),
 })
