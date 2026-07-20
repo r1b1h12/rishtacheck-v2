@@ -1,6 +1,7 @@
 import { v } from "convex/values"
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { internalQuery, mutation, query } from "./_generated/server"
+import { internal } from "./_generated/api"
 
 export const upsertPreference = mutation({
   args: {
@@ -33,6 +34,14 @@ export const upsertPreference = mutation({
       await ctx.db.patch(existing._id, data)
     } else {
       await ctx.db.insert("preferences", data)
+    }
+
+    // Schedule background rescore — wrapped so a scheduling failure never rolls back the
+    // preference save itself (e.g. if the backend hasn't synced the new action yet).
+    try {
+      await ctx.scheduler.runAfter(0, internal.ai.regenerateAllProspectsForUser, { userId })
+    } catch (err) {
+      console.error("[upsertPreference] failed to schedule rescore:", err)
     }
   },
 })

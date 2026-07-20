@@ -11,6 +11,8 @@ import RankingsPage from './pages/RankingsPage'
 import ProfilePage from './pages/ProfilePage'
 import PreferencePage from './pages/PreferencePage'
 import ResultPage from './pages/ResultPage'
+import ProspectDetailPage from './pages/ProspectDetailPage'
+import NewConversationPage from './pages/NewConversationPage'
 
 function LoadingScreen() {
   return (
@@ -28,7 +30,8 @@ function AppLayout() {
   const isSubPage =
     location.pathname.startsWith('/check/') ||
     location.pathname.startsWith('/result/') ||
-    location.pathname.startsWith('/profile/preferences/')
+    location.pathname.startsWith('/profile/preferences/') ||
+    location.pathname.startsWith('/prospects/')
 
   return (
     <div className="relative h-full flex flex-col overflow-hidden bg-surface">
@@ -41,6 +44,8 @@ function AppLayout() {
           <Route path="/rankings" element={<RankingsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/preferences/:category" element={<PreferencePage />} />
+          <Route path="/prospects/:id" element={<ProspectDetailPage />} />
+          <Route path="/prospects/:id/new-conversation" element={<NewConversationPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

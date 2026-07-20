@@ -48,7 +48,34 @@ export default defineSchema({
     result: v.optional(resultSchema),
     status: v.union(v.literal("pending"), v.literal("done"), v.literal("error")),
     isSaved: v.optional(v.boolean()),
+    scoreHistory: v.optional(v.array(v.object({
+      score: v.union(v.number(), v.null()),
+      verdict: v.string(),
+      createdAt: v.number(),
+    }))),
+    conversationCount: v.optional(v.number()),
   }).index("by_user", ["userId"]),
+  conversations: defineTable({
+    prospectId: v.id("prospects"),
+    userId: v.id("users"),
+    answers: v.object({
+      q1: v.optional(v.string()),
+      q2: v.optional(v.string()),
+      q3: v.optional(v.string()),
+      q4: v.optional(v.string()),
+      q5: v.optional(v.string()),
+      q6: v.optional(v.string()),
+      q7: v.optional(v.string()),
+      q8: v.optional(v.string()),
+      q9: v.optional(v.string()),
+      q10: v.optional(v.string()),
+    }),
+    freeTextDump: v.optional(v.string()),
+    whatsNew: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_prospect", ["prospectId"])
+    .index("by_user", ["userId"]),
   preferences: defineTable({
     userId: v.id("users"),
     category: v.string(),

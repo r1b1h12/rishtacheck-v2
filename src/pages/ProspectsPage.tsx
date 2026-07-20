@@ -38,12 +38,19 @@ function ProspectCard({ prospect, onTap }: { prospect: Prospect; onTap: () => vo
         <p className="text-xs text-gray-400 mt-0.5">{formatDate(prospect._creationTime)}</p>
       </div>
 
-      {prospect.result?.overallScore != null && (
-        <span className="shrink-0 text-sm font-bold text-primary">
-          {prospect.result.overallScore.toFixed(1)}
-          <span className="text-xs font-normal text-gray-400">/10</span>
-        </span>
-      )}
+      <div className="flex flex-col items-end gap-0.5 shrink-0">
+        {prospect.result?.overallScore != null && (
+          <span className="text-sm font-bold text-primary">
+            {prospect.result.overallScore.toFixed(1)}
+            <span className="text-xs font-normal text-gray-400">/10</span>
+          </span>
+        )}
+        {(prospect.conversationCount ?? 0) > 0 && (
+          <span className="text-[10px] text-gray-400">
+            {prospect.conversationCount} convo{prospect.conversationCount !== 1 ? 's' : ''}
+          </span>
+        )}
+      </div>
 
       <svg viewBox="0 0 24 24" fill="none" stroke="#c8972b" strokeWidth={2} className="w-4 h-4 shrink-0">
         <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -93,7 +100,7 @@ export default function ProspectsPage() {
             <ProspectCard
               key={p._id}
               prospect={p}
-              onTap={() => navigate(`/result/${p._id}`)}
+              onTap={() => navigate(`/prospects/${p._id}`)}
             />
           ))
         )}
