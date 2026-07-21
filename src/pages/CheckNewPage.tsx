@@ -1,7 +1,9 @@
-import { useState, useRef } from 'react'
+import { useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAction } from 'convex/react'
 import { api } from '../../convex/_generated/api'
+import { useState } from 'react'
+import { useSpeechInput } from '../hooks/useSpeechInput'
 
 type Q3Option = 'yes' | 'no' | 'multiple'
 type Q6Option = 'very_fast' | 'normal' | 'slow'
@@ -22,28 +24,22 @@ interface FormState {
   q10: string
 }
 
-interface MicButtonProps {
-  questionKey: string
-  activeRecording: string | null
-  onToggle: (key: string | null) => void
-}
-
-function MicButton({ questionKey, activeRecording, onToggle }: MicButtonProps) {
-  const isActive = activeRecording === questionKey
+function MicButton({ isActive, onClick }: { isActive: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-label={isActive ? 'Stop recording' : 'Start recording'}
-      onClick={() => onToggle(isActive ? null : questionKey)}
+      onClick={onClick}
       className={[
-        'w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 shrink-0 mt-1',
-        isActive
-          ? 'bg-primary shadow-md scale-110'
-          : 'bg-primary/10 active:scale-95',
+        'w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 shrink-0 mt-1 relative',
+        isActive ? 'bg-primary shadow-md' : 'bg-primary/10 active:scale-95',
       ].join(' ')}
     >
+      {isActive && (
+        <span className="absolute inset-0 rounded-full bg-primary/50 animate-ping" />
+      )}
       {isActive ? (
-        <span className="w-3 h-3 rounded-sm bg-surface animate-pulse" />
+        <span className="relative w-3 h-3 rounded-sm bg-surface" />
       ) : (
         <svg viewBox="0 0 24 24" fill="none" stroke="#9b2335" strokeWidth={2} className="w-4 h-4">
           <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
@@ -101,16 +97,16 @@ function TextQ({
   value,
   onChange,
   placeholder,
-  questionKey,
-  activeRecording,
+  isRecording,
+  micSupported,
   onMicToggle,
 }: {
   value: string
   onChange: (v: string) => void
   placeholder: string
-  questionKey: string
-  activeRecording: string | null
-  onMicToggle: (key: string | null) => void
+  isRecording: boolean
+  micSupported: boolean
+  onMicToggle: () => void
 }) {
   return (
     <div className="flex items-start gap-2">
@@ -121,7 +117,9 @@ function TextQ({
         rows={3}
         className="flex-1 resize-none rounded-xl border border-surface-dark bg-surface-dim/40 px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/40 transition-all"
       />
-      <MicButton questionKey={questionKey} activeRecording={activeRecording} onToggle={onMicToggle} />
+      {micSupported && (
+        <MicButton isActive={isRecording} onClick={onMicToggle} />
+      )}
     </div>
   )
 }
@@ -133,6 +131,7 @@ export default function CheckNewPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const generateCard = useAction(api.ai.generateCard)
   const [isGenerating, setIsGenerating] = useState(false)
+  const speech = useSpeechInput()
 
   const [form, setForm] = useState<FormState>({
     prospectName: '',
@@ -141,10 +140,6 @@ export default function CheckNewPage() {
     q4: '', q5: '', q6: null,
     q7: null, q8: '', q9: '', q10: '',
   })
-
-  const [activeRecording, setActiveRecording] = useState<string | null>(
-    isVoiceMode ? 'q1' : null,
-  )
 
   const handleGenerate = async () => {
     setIsGenerating(true)
@@ -262,9 +257,9 @@ export default function CheckNewPage() {
             value={form.q1}
             onChange={(v) => set('q1', v)}
             placeholder="e.g. software engineer at a fintech startup in Dubai..."
-            questionKey="q1"
-            activeRecording={activeRecording}
-            onMicToggle={setActiveRecording}
+            isRecording={speech.listening === 'q1'}
+            micSupported={speech.supported}
+            onMicToggle={() => speech.toggle('q1', form.q1, (v) => set('q1', v))}
           />
         </QCard>
 
@@ -274,9 +269,9 @@ export default function CheckNewPage() {
             value={form.q2}
             onChange={(v) => set('q2', v)}
             placeholder="e.g. they want someone family-oriented and career-driven..."
-            questionKey="q2"
-            activeRecording={activeRecording}
-            onMicToggle={setActiveRecording}
+            isRecording={speech.listening === 'q2'}
+            micSupported={speech.supported}
+            onMicToggle={() => speech.toggle('q2', form.q2, (v) => set('q2', v))}
           />
         </QCard>
 
@@ -299,9 +294,9 @@ export default function CheckNewPage() {
             value={form.q4}
             onChange={(v) => set('q4', v)}
             placeholder="e.g. they seemed supportive, asked thoughtful questions..."
-            questionKey="q4"
-            activeRecording={activeRecording}
-            onMicToggle={setActiveRecording}
+            isRecording={speech.listening === 'q4'}
+            micSupported={speech.supported}
+            onMicToggle={() => speech.toggle('q4', form.q4, (v) => set('q4', v))}
           />
         </QCard>
 
@@ -311,9 +306,9 @@ export default function CheckNewPage() {
             value={form.q5}
             onChange={(v) => set('q5', v)}
             placeholder="e.g. must relocate, live with in-laws, stop working after marriage..."
-            questionKey="q5"
-            activeRecording={activeRecording}
-            onMicToggle={setActiveRecording}
+            isRecording={speech.listening === 'q5'}
+            micSupported={speech.supported}
+            onMicToggle={() => speech.toggle('q5', form.q5, (v) => set('q5', v))}
           />
         </QCard>
 
@@ -349,9 +344,9 @@ export default function CheckNewPage() {
             value={form.q8}
             onChange={(v) => set('q8', v)}
             placeholder="e.g. briefly mentioned an ex, seemed mature and unbothered..."
-            questionKey="q8"
-            activeRecording={activeRecording}
-            onMicToggle={setActiveRecording}
+            isRecording={speech.listening === 'q8'}
+            micSupported={speech.supported}
+            onMicToggle={() => speech.toggle('q8', form.q8, (v) => set('q8', v))}
           />
         </QCard>
 
@@ -361,9 +356,9 @@ export default function CheckNewPage() {
             value={form.q9}
             onChange={(v) => set('q9', v)}
             placeholder="e.g. into travel, cooking, cricket, reads a lot..."
-            questionKey="q9"
-            activeRecording={activeRecording}
-            onMicToggle={setActiveRecording}
+            isRecording={speech.listening === 'q9'}
+            micSupported={speech.supported}
+            onMicToggle={() => speech.toggle('q9', form.q9, (v) => set('q9', v))}
           />
         </QCard>
 
@@ -373,9 +368,9 @@ export default function CheckNewPage() {
             value={form.q10}
             onChange={(v) => set('q10', v)}
             placeholder="e.g. conversation flowed naturally, felt comfortable, something felt off..."
-            questionKey="q10"
-            activeRecording={activeRecording}
-            onMicToggle={setActiveRecording}
+            isRecording={speech.listening === 'q10'}
+            micSupported={speech.supported}
+            onMicToggle={() => speech.toggle('q10', form.q10, (v) => set('q10', v))}
           />
         </QCard>
 
@@ -409,6 +404,15 @@ export default function CheckNewPage() {
           </p>
         </div>
       </div>
+
+      {/* Speech error toast */}
+      {speech.toast && (
+        <div className="fixed bottom-24 left-4 right-4 z-50 pointer-events-none">
+          <div className="bg-gray-900/90 text-white text-sm font-medium px-4 py-3 rounded-2xl text-center shadow-lg">
+            {speech.toast}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

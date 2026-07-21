@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useAction, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Doc, Id } from '../../convex/_generated/dataModel'
+import { useSpeechInput } from '../hooks/useSpeechInput'
 
 type Q3 = 'yes' | 'no' | 'multiple'
 type Q6 = 'very_fast' | 'normal' | 'slow'
@@ -29,18 +30,22 @@ function getDynamicPlaceholder(result: Result | undefined, name: string | undefi
   return `Tell aunty what happened in this conversation…`
 }
 
-function MicButton({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+function MicButton({ isActive, onClick }: { isActive: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
-      onClick={onToggle}
+      aria-label={isActive ? 'Stop recording' : 'Start recording'}
+      onClick={onClick}
       className={[
-        'w-11 h-11 rounded-full flex items-center justify-center transition-all shrink-0',
-        active ? 'bg-primary shadow-lg scale-110' : 'bg-primary/10 active:scale-95',
+        'w-11 h-11 rounded-full flex items-center justify-center transition-all shrink-0 relative',
+        isActive ? 'bg-primary shadow-lg' : 'bg-primary/10 active:scale-95',
       ].join(' ')}
     >
-      {active ? (
-        <span className="w-3.5 h-3.5 rounded-sm bg-surface animate-pulse" />
+      {isActive && (
+        <span className="absolute inset-0 rounded-full bg-primary/50 animate-ping" />
+      )}
+      {isActive ? (
+        <span className="relative w-3.5 h-3.5 rounded-sm bg-surface" />
       ) : (
         <svg viewBox="0 0 24 24" fill="none" stroke="#9b2335" strokeWidth={2} className="w-5 h-5">
           <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
@@ -100,8 +105,8 @@ export default function NewConversationPage() {
     prospectId: id as Id<'prospects'>,
   })
 
+  const speech = useSpeechInput()
   const [freeText, setFreeText] = useState('')
-  const [micActive, setMicActive] = useState(false)
   const [showOptional, setShowOptional] = useState(false)
   const [answers, setAnswers] = useState<Answers>({
     q1: '', q2: '', q3: null, q4: '', q5: '', q6: null, q7: null, q8: '', q9: '', q10: '',
@@ -213,7 +218,12 @@ export default function NewConversationPage() {
                 autoFocus
                 className="flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50/60 px-3.5 py-3 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/25 transition-all leading-relaxed"
               />
-              <MicButton active={micActive} onToggle={() => setMicActive((v) => !v)} />
+              {speech.supported && (
+                <MicButton
+                  isActive={speech.listening === 'freeText'}
+                  onClick={() => speech.toggle('freeText', freeText, setFreeText)}
+                />
+              )}
             </div>
           </div>
           <div className="px-4 pb-3">
@@ -393,6 +403,15 @@ export default function NewConversationPage() {
           </p>
         </div>
       </div>
+
+      {/* Speech error toast */}
+      {speech.toast && (
+        <div className="fixed bottom-24 left-4 right-4 z-50 pointer-events-none">
+          <div className="bg-gray-900/90 text-white text-sm font-medium px-4 py-3 rounded-2xl text-center shadow-lg">
+            {speech.toast}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
