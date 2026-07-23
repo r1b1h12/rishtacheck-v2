@@ -149,6 +149,24 @@ export const list = query({
   },
 })
 
+export const getUserRankings = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) return []
+    const prospects = await ctx.db
+      .query("prospects")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .filter((q) =>
+        q.and(q.eq(q.field("status"), "done"), q.eq(q.field("isSaved"), true))
+      )
+      .collect()
+    return prospects.sort(
+      (a, b) => (b.result?.overallScore ?? 0) - (a.result?.overallScore ?? 0)
+    )
+  },
+})
+
 export const listDoneForUser = internalQuery({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {

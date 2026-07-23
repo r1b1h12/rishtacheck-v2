@@ -25,6 +25,7 @@ export default defineSchema({
     phoneVerificationTime: v.optional(v.number()),
     isAnonymous: v.optional(v.boolean()),
     tokenIdentifier: v.optional(v.string()),
+    rankings_unlocked: v.optional(v.boolean()),
   })
     .index("email", ["email"])
     .index("phone", ["phone"])

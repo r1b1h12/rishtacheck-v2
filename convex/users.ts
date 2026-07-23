@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
-import { mutation, query } from "./_generated/server"
+import { v } from "convex/values"
+import { internalMutation, mutation, query } from "./_generated/server"
 
 export const getCurrentUser = query({
   args: {},
@@ -22,6 +23,13 @@ export const getCurrentUser = query({
     const userId = await getAuthUserId(ctx)
     if (!userId) return null
     return ctx.db.get(userId)
+  },
+})
+
+export const unlockRankings = internalMutation({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.userId, { rankings_unlocked: true })
   },
 })
 

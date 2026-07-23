@@ -395,6 +395,53 @@ If information is missing for a category, give a neutral score of 5 and note it.
   },
 })
 
+export const recommendTopProspect = action({
+  args: {},
+  handler: async (ctx): Promise<string> => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) throw new Error("Unauthenticated")
+
+    const prospects = await ctx.runQuery(internal.prospects.listDoneForUser, { userId })
+    if (prospects.length === 0) throw new Error("No prospects to compare")
+
+    const ranked = prospects
+      .filter((p) => p.result?.overallScore != null)
+      .sort((a, b) => (b.result?.overallScore ?? 0) - (a.result?.overallScore ?? 0))
+      .slice(0, 10)
+
+    const list = ranked
+      .map((p, i) => {
+        const gut =
+          p.result?.categories.find((c: { name: string; score: number }) => c.name === "Gut Feeling")?.score ?? "?"
+        return [
+          `${i + 1}. ${p.name ?? "Unknown"} — AI Score: ${p.result?.overallScore}/10, Gut Feeling: ${gut}/10`,
+          `   Verdict: ${p.result?.verdict}`,
+          `   Green flags: ${p.result?.greenFlags.join(", ") || "none"}`,
+          `   Red flags: ${p.result?.redFlags.join(", ") || "none"}`,
+          `   Aunty's note: ${p.result?.auntysNote}`,
+        ].join("\n")
+      })
+      .join("\n\n")
+
+    const message = await client.messages.create({
+      model: "claude-sonnet-4-5",
+      max_tokens: 300,
+      system:
+        "You are Aunty Ji — sharp, warm, and direct. The user wants your honest verdict on who to pursue. Pick one person and give a punchy 2-3 sentence recommendation in aunty's voice. Be specific about why this person stands out.",
+      messages: [
+        {
+          role: "user",
+          content: `Here are the ranked prospects:\n\n${list}\n\nWho should I pursue and why?`,
+        },
+      ],
+    })
+
+    return message.content[0].type === "text"
+      ? message.content[0].text
+      : "Beta, aunty is thinking..."
+  },
+})
+
 // Schedules individual rescore jobs for every saved+done prospect belonging to a user.
 // Called automatically after the user updates any preference.
 export const regenerateAllProspectsForUser = internalAction({
