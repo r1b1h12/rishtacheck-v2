@@ -512,7 +512,7 @@ function UnlockedState({ prospects }: { prospects: RankedProspect[] }) {
 
 // ─── Coming Soon modal ────────────────────────────────────────────────────────
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 function ComingSoonModal({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('')
