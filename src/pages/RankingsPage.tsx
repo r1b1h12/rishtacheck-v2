@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery, useAction } from 'convex/react'
+import { useQuery, useMutation, useAction } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 
@@ -510,59 +510,103 @@ function UnlockedState({ prospects }: { prospects: RankedProspect[] }) {
   )
 }
 
-// ─── Razorpay hook ────────────────────────────────────────────────────────────
+// ─── Coming Soon modal ────────────────────────────────────────────────────────
 
-function useRazorpayCheckout(onSuccess: () => void) {
-  const createOrderAction = useAction(api.payments.createOrder)
-  const verifyPaymentAction = useAction(api.payments.verifyPayment)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-  async function openCheckout() {
-    setLoading(true)
-    setError(null)
+function ComingSoonModal({ onClose }: { onClose: () => void }) {
+  const [email, setEmail] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const joinWaitlist = useMutation(api.waitlist.joinRankingsWaitlist)
+
+  const isValid = EMAIL_RE.test(email)
+  const showError = email.length > 0 && !isValid
+
+  async function handleSubmit() {
+    if (!isValid || submitting) return
+    setSubmitting(true)
     try {
-      const order = await createOrderAction({})
-
-      await new Promise<void>((resolve, reject) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const rzp = new (window as any).Razorpay({
-          key: order.keyId,
-          amount: order.amount,
-          currency: order.currency,
-          order_id: order.orderId,
-          name: 'RishtaCheck',
-          description: 'Rankings Unlock — one-time',
-          theme: { color: '#c8972b' },
-          handler: async (response: {
-            razorpay_payment_id: string
-            razorpay_order_id: string
-            razorpay_signature: string
-          }) => {
-            try {
-              await verifyPaymentAction({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              })
-              onSuccess()
-              resolve()
-            } catch (err) {
-              reject(err)
-            }
-          },
-          modal: { ondismiss: () => resolve() },
-        })
-        rzp.open()
-      })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Payment failed')
+      await joinWaitlist({ email })
+      setSubmitted(true)
     } finally {
-      setLoading(false)
+      setSubmitting(false)
     }
   }
 
-  return { openCheckout, loading, error }
+  return (
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="mt-auto bg-surface rounded-t-3xl px-5 pt-6 pb-10"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {submitted ? (
+          <div className="text-center py-4">
+            <p className="text-4xl mb-3">🌸</p>
+            <h3 className="font-bold text-primary text-xl mb-2">You're on the list!</h3>
+            <p className="text-gray-500 text-sm">We'll notify you when Rankings go live.</p>
+            <button
+              onClick={onClose}
+              className="mt-6 w-full bg-primary text-surface font-bold py-4 rounded-2xl active:scale-[0.98] transition-transform"
+            >
+              Done
+            </button>
+          </div>
+        ) : (
+          <>
+            <h3 className="font-bold text-primary text-xl mb-1">Rankings Unlocking Soon! 🏆</h3>
+            <p className="text-gray-500 text-sm leading-relaxed mb-5">
+              We're setting up payments. Drop your email and we'll notify you when Rankings go live.
+            </p>
+
+            <div>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                placeholder="name@domain.com"
+                className={[
+                  'w-full px-4 py-3.5 rounded-xl border text-sm outline-none transition-colors',
+                  showError
+                    ? 'border-red-400 bg-red-50 focus:border-red-400'
+                    : 'border-surface-dark bg-white focus:border-accent',
+                ].join(' ')}
+              />
+              {showError && (
+                <p className="text-red-500 text-xs mt-1.5 ml-1">
+                  Please enter a valid email address
+                </p>
+              )}
+            </div>
+
+            <button
+              onClick={handleSubmit}
+              disabled={!isValid || submitting}
+              className={[
+                'mt-4 w-full font-bold py-4 rounded-2xl transition-all',
+                isValid && !submitting
+                  ? 'bg-accent text-white active:scale-[0.98]'
+                  : 'bg-gray-200 text-gray-400 cursor-not-allowed',
+              ].join(' ')}
+            >
+              {submitting ? 'Submitting…' : 'Notify Me'}
+            </button>
+
+            <button
+              onClick={onClose}
+              className="mt-3 w-full text-gray-400 text-sm py-2 active:text-gray-600"
+            >
+              Maybe later
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
 }
 
 // ─── Main page ────────────────────────────────────────────────────────────────
@@ -571,14 +615,10 @@ export default function RankingsPage() {
   const user = useQuery(api.users.getCurrentUser)
   const prospects = useQuery(api.prospects.getUserRankings) as RankedProspect[] | undefined
   const isUnlocked = user?.rankings_unlocked === true
-
-  const { openCheckout, loading: payLoading, error: payError } = useRazorpayCheckout(() => {
-    // User doc will reactively update via Convex subscription
-  })
+  const [showComingSoon, setShowComingSoon] = useState(false)
 
   return (
     <div className="flex flex-col h-full bg-surface">
-      {/* Header */}
       <header className="px-5 pt-12 pb-4 bg-primary">
         <p className="text-accent text-xs font-semibold tracking-widest uppercase mb-1">
           Leaderboard
@@ -586,12 +626,6 @@ export default function RankingsPage() {
         <h1 className="text-surface text-2xl font-bold tracking-tight">Rankings</h1>
         <p className="text-surface/60 text-sm mt-1">AI-scored, aunty-approved order</p>
       </header>
-
-      {payError && (
-        <div className="mx-5 mt-3 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
-          <p className="text-red-600 text-sm">{payError}</p>
-        </div>
-      )}
 
       {user === undefined || prospects === undefined ? (
         <div className="flex-1 flex items-center justify-center">
@@ -603,22 +637,10 @@ export default function RankingsPage() {
       ) : isUnlocked ? (
         <UnlockedState prospects={prospects} />
       ) : (
-        <LockedState
-          onUnlock={payLoading ? () => {} : openCheckout}
-        />
+        <LockedState onUnlock={() => setShowComingSoon(true)} />
       )}
 
-      {payLoading && (
-        <div className="fixed inset-0 z-40 bg-black/30 flex items-center justify-center">
-          <div className="bg-white rounded-2xl px-6 py-5 flex items-center gap-3 shadow-xl">
-            <svg className="w-6 h-6 animate-spin text-accent" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 5.373 0 0 12h4z" />
-            </svg>
-            <p className="font-medium text-primary">Opening payment…</p>
-          </div>
-        </div>
-      )}
+      {showComingSoon && <ComingSoonModal onClose={() => setShowComingSoon(false)} />}
     </div>
   )
 }

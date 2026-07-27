@@ -77,6 +77,11 @@ export default defineSchema({
   })
     .index("by_prospect", ["prospectId"])
     .index("by_user", ["userId"]),
+  waitlist_rankings: defineTable({
+    userId: v.id("users"),
+    email: v.string(),
+    created_at: v.number(),
+  }).index("by_user", ["userId"]),
   preferences: defineTable({
     userId: v.id("users"),
     category: v.string(),
