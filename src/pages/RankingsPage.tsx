@@ -1,7 +1,42 @@
-import { useState } from 'react'
+import { useState, Component, type ReactNode, type ErrorInfo } from 'react'
 import { useQuery, useMutation, useAction } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+
+// ─── Error boundary ───────────────────────────────────────────────────────────
+
+class RankingsErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: ReactNode }) {
+    super(props)
+    this.state = { hasError: false }
+  }
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true }
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('[RankingsPage] render error:', error, info)
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center px-8 text-center gap-4">
+          <p className="text-3xl">😬</p>
+          <p className="font-semibold text-primary">Something went wrong loading Rankings</p>
+          <button
+            onClick={() => this.setState({ hasError: false })}
+            className="text-sm text-accent underline"
+          >
+            Try again
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -159,11 +194,11 @@ function ComparisonModal({
     },
     {
       label: 'Green flags',
-      getValue: (p: RankedProspect) => p.result?.greenFlags.length.toString() ?? '0',
+      getValue: (p: RankedProspect) => (p.result?.greenFlags?.length ?? 0).toString(),
     },
     {
       label: 'Red flags',
-      getValue: (p: RankedProspect) => p.result?.redFlags.length.toString() ?? '0',
+      getValue: (p: RankedProspect) => (p.result?.redFlags?.length ?? 0).toString(),
     },
   ]
 
@@ -381,7 +416,7 @@ function UnlockedState({ prospects }: { prospects: RankedProspect[] }) {
     setLoadingRec(true)
     try {
       const text = await recommendAction({})
-      setRecommendation(text)
+      setRecommendation(typeof text === 'string' ? text : "Aunty got confused beta, try again!")
     } catch {
       setRecommendation("Aunty got confused beta, try again!")
     } finally {
@@ -627,18 +662,20 @@ export default function RankingsPage() {
         <p className="text-surface/60 text-sm mt-1">AI-scored, aunty-approved order</p>
       </header>
 
-      {user === undefined || prospects === undefined ? (
-        <div className="flex-1 flex items-center justify-center">
-          <svg className="w-8 h-8 animate-spin text-accent" viewBox="0 0 24 24" fill="none">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 5.373 0 0 12h4z" />
-          </svg>
-        </div>
-      ) : isUnlocked ? (
-        <UnlockedState prospects={prospects} />
-      ) : (
-        <LockedState onUnlock={() => setShowComingSoon(true)} />
-      )}
+      <RankingsErrorBoundary>
+        {user === undefined || prospects === undefined ? (
+          <div className="flex-1 flex items-center justify-center">
+            <svg className="w-8 h-8 animate-spin text-accent" viewBox="0 0 24 24" fill="none">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 5.373 0 0 12h4z" />
+            </svg>
+          </div>
+        ) : isUnlocked ? (
+          <UnlockedState prospects={prospects} />
+        ) : (
+          <LockedState onUnlock={() => setShowComingSoon(true)} />
+        )}
+      </RankingsErrorBoundary>
 
       {showComingSoon && <ComingSoonModal onClose={() => setShowComingSoon(false)} />}
     </div>
