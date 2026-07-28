@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAction } from 'convex/react'
 import { api } from '../../convex/_generated/api'
@@ -124,6 +124,8 @@ function TextQ({
   )
 }
 
+const DRAFT_KEY = 'rishtacheck_check_form_draft'
+
 export default function CheckNewPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -133,13 +135,36 @@ export default function CheckNewPage() {
   const [isGenerating, setIsGenerating] = useState(false)
   const speech = useSpeechInput()
 
-  const [form, setForm] = useState<FormState>({
-    prospectName: '',
-    photoPreview: null,
-    q1: '', q2: '', q3: null,
-    q4: '', q5: '', q6: null,
-    q7: null, q8: '', q9: '', q10: '',
+  const [form, setForm] = useState<FormState>(() => {
+    try {
+      const saved = localStorage.getItem(DRAFT_KEY)
+      if (saved) {
+        const draft = JSON.parse(saved) as Partial<FormState>
+        return {
+          prospectName: draft.prospectName ?? '',
+          photoPreview: null,
+          q1: draft.q1 ?? '', q2: draft.q2 ?? '', q3: draft.q3 ?? null,
+          q4: draft.q4 ?? '', q5: draft.q5 ?? '', q6: draft.q6 ?? null,
+          q7: draft.q7 ?? null, q8: draft.q8 ?? '', q9: draft.q9 ?? '', q10: draft.q10 ?? '',
+        }
+      }
+    } catch { /* ignore */ }
+    return {
+      prospectName: '',
+      photoPreview: null,
+      q1: '', q2: '', q3: null,
+      q4: '', q5: '', q6: null,
+      q7: null, q8: '', q9: '', q10: '',
+    }
   })
+
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { photoPreview: _ignored, ...draft } = form
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+    } catch { /* storage quota exceeded */ }
+  }, [form])
 
   const handleGenerate = async () => {
     setIsGenerating(true)
@@ -153,6 +178,7 @@ export default function CheckNewPage() {
           q7: form.q7 ?? undefined, q8: form.q8, q9: form.q9, q10: form.q10,
         },
       })
+      localStorage.removeItem(DRAFT_KEY)
       navigate(`/result/${prospectId}`)
     } catch {
       alert('Something went wrong. Please try again.')

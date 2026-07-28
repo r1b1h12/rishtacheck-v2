@@ -208,6 +208,7 @@ export default function ProspectDetailPage() {
                 const answeredKeys = (Object.entries(conv.answers) as [string, string | undefined][])
                   .filter(([, v]) => v && v.trim())
                   .map(([k]) => QUESTION_LABELS[k] ?? k)
+                const hasAnyData = !!conv.freeTextDump || answeredKeys.length > 0
                 return (
                   <div key={conv._id} className="px-4 py-3.5">
                     <div className="flex items-center justify-between mb-1.5">
@@ -221,12 +222,18 @@ export default function ProspectDetailPage() {
                         "{conv.whatsNew}"
                       </p>
                     )}
-                    {answeredKeys.length > 0 ? (
+                    {conv.freeTextDump && (
+                      <p className="text-xs text-gray-500 mb-1.5 leading-relaxed line-clamp-2">
+                        {conv.freeTextDump}
+                      </p>
+                    )}
+                    {answeredKeys.length > 0 && (
                       <p className="text-xs text-gray-400 leading-relaxed">
                         {answeredKeys.join(' · ')}
                       </p>
-                    ) : (
-                      <p className="text-xs text-gray-300 italic">No answers recorded</p>
+                    )}
+                    {!hasAnyData && (
+                      <p className="text-xs text-gray-300 italic">No data recorded</p>
                     )}
                   </div>
                 )

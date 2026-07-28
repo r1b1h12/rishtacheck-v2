@@ -262,7 +262,7 @@ export default function ResultPage() {
         </div>
 
         {/* ── SHARE CARD ── */}
-        <div>
+        {hasScore && <div>
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3 text-center">
             Share Aunty's Verdict
           </p>
@@ -406,7 +406,7 @@ export default function ResultPage() {
               )}
             </button>
           </div>
-        </div>
+        </div>}
 
         {/* Category scores */}
         {result.categories.length > 0 && (
