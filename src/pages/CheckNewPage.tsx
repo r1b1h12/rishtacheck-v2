@@ -138,8 +138,10 @@ export default function CheckNewPage() {
   const [form, setForm] = useState<FormState>(() => {
     try {
       const saved = localStorage.getItem(DRAFT_KEY)
+      console.log('[CheckNewPage] localStorage read:', saved ? 'draft found' : 'no draft')
       if (saved) {
         const draft = JSON.parse(saved) as Partial<FormState>
+        console.log('[CheckNewPage] restoring draft:', draft)
         return {
           prospectName: draft.prospectName ?? '',
           photoPreview: null,
@@ -148,7 +150,9 @@ export default function CheckNewPage() {
           q7: draft.q7 ?? null, q8: draft.q8 ?? '', q9: draft.q9 ?? '', q10: draft.q10 ?? '',
         }
       }
-    } catch { /* ignore */ }
+    } catch (e) {
+      console.error('[CheckNewPage] localStorage read error:', e)
+    }
     return {
       prospectName: '',
       photoPreview: null,
@@ -160,10 +164,13 @@ export default function CheckNewPage() {
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { photoPreview: _ignored, ...draft } = form
+      const { photoPreview: _, ...draft } = form
+      void _
+      console.log('[CheckNewPage] saving draft to localStorage:', draft)
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
-    } catch { /* storage quota exceeded */ }
+    } catch (e) {
+      console.error('[CheckNewPage] localStorage write error:', e)
+    }
   }, [form])
 
   const handleGenerate = async () => {
