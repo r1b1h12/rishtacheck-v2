@@ -3,14 +3,14 @@ import { mkdirSync } from 'fs'
 
 mkdirSync('public/icons', { recursive: true })
 
-const sizes = [192, 512]
-
-for (const size of sizes) {
-  const fontSize = Math.round(size * 0.34)
+function makeSvg(size, { maskable = false } = {}) {
+  const fontSize = Math.round(size * (maskable ? 0.27 : 0.34))
   const baseline = Math.round(size / 2 + fontSize * 0.36)
-  const rx = Math.round(size * 0.22)
+  // Maskable: full bleed square (Android clips to shape), no rounded corners
+  // Regular: rounded corners so it looks good as-is
+  const rx = maskable ? 0 : Math.round(size * 0.22)
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#b02a40"/>
@@ -30,10 +30,18 @@ for (const size of sizes) {
     letter-spacing="${Math.round(size * 0.02)}"
   >RC</text>
 </svg>`
+}
 
-  await sharp(Buffer.from(svg))
+const jobs = [
+  { size: 192, maskable: false, out: 'public/icons/icon-192.png' },
+  { size: 512, maskable: false, out: 'public/icons/icon-512.png' },
+  { size: 192, maskable: true,  out: 'public/icons/icon-192-maskable.png' },
+  { size: 512, maskable: true,  out: 'public/icons/icon-512-maskable.png' },
+]
+
+for (const { size, maskable, out } of jobs) {
+  await sharp(Buffer.from(makeSvg(size, { maskable })))
     .png()
-    .toFile(`public/icons/icon-${size}.png`)
-
-  console.log(`Generated public/icons/icon-${size}.png`)
+    .toFile(out)
+  console.log(`Generated ${out}`)
 }
