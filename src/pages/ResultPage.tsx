@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from 'convex/react'
+import posthog from 'posthog-js'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import html2canvas from 'html2canvas'
@@ -113,8 +114,20 @@ export default function ResultPage() {
   const [isDownloading, setIsDownloading] = useState(false)
   const shareCardRef = useRef<HTMLDivElement>(null)
 
+  useEffect(() => {
+    if (prospect?.result) {
+      posthog.capture('report_generated', {
+        overallScore: prospect.result.overallScore,
+        hasScore: prospect.result.overallScore !== null,
+        verdict: prospect.result.verdict,
+      })
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!prospect?.result])
+
   const handleSave = async () => {
     setSaveState('saving')
+    posthog.capture('email_captured', { prospectId: id })
     await markSaved({ id: id as Id<'prospects'> })
     setSaveState('saved')
     setTimeout(() => navigate('/prospects'), 1500)
@@ -143,6 +156,7 @@ export default function ResultPage() {
   const shareUrl = `${window.location.origin}/result/${id}`
 
   const handleWhatsApp = () => {
+    posthog.capture('share_clicked', { method: 'whatsapp' })
     const msg = encodeURIComponent(
       `I just checked my rishta on RishtaCheck 🌸 Aunty's verdict: '${prospect?.result?.verdict ?? ''}' Check yours 👇 ${shareUrl}`
     )
@@ -150,6 +164,7 @@ export default function ResultPage() {
   }
 
   const handleShareX = () => {
+    posthog.capture('share_clicked', { method: 'x' })
     const msg = encodeURIComponent(
       `I just checked my rishta on RishtaCheck 🌸 Aunty's verdict: '${prospect?.result?.verdict ?? ''}' Check yours 👇 ${shareUrl}`
     )
@@ -157,6 +172,7 @@ export default function ResultPage() {
   }
 
   const handleCopyLink = async () => {
+    posthog.capture('share_clicked', { method: 'copy_link' })
     await navigator.clipboard.writeText(shareUrl)
     setCopyState('copied')
     setTimeout(() => setCopyState('idle'), 2000)

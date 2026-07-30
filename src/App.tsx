@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { useConvexAuth, useMutation } from 'convex/react'
+import { useConvexAuth, useMutation, useQuery } from 'convex/react'
+import posthog from 'posthog-js'
 import { api } from '../convex/_generated/api'
 import BottomNav from './components/BottomNav'
 import AuthScreen from './components/AuthScreen'
@@ -27,6 +28,11 @@ function LoadingScreen() {
 
 function AppLayout() {
   const location = useLocation()
+
+  useEffect(() => {
+    posthog.capture('page_view', { path: location.pathname })
+  }, [location.pathname])
+
   const isSubPage =
     location.pathname.startsWith('/check/') ||
     location.pathname.startsWith('/result/') ||
@@ -57,12 +63,22 @@ function AppLayout() {
 function AuthGate() {
   const { isLoading, isAuthenticated } = useConvexAuth()
   const upsertUser = useMutation(api.users.upsertUser)
+  const currentUser = useQuery(api.users.getCurrentUser)
 
   useEffect(() => {
     if (isAuthenticated) {
       void upsertUser()
     }
   }, [isAuthenticated, upsertUser])
+
+  useEffect(() => {
+    if (isAuthenticated && currentUser) {
+      posthog.identify(currentUser._id, {
+        email: currentUser.email,
+        name: currentUser.name,
+      })
+    }
+  }, [isAuthenticated, currentUser])
 
   if (isLoading) return <LoadingScreen />
   if (!isAuthenticated) return <AuthScreen />

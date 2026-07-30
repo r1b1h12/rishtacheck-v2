@@ -1,6 +1,7 @@
 import { useRef, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAction } from 'convex/react'
+import posthog from 'posthog-js'
 import { api } from '../../convex/_generated/api'
 import { useState } from 'react'
 import { useSpeechInput } from '../hooks/useSpeechInput'
@@ -163,6 +164,10 @@ export default function CheckNewPage() {
   })
 
   useEffect(() => {
+    posthog.capture('form_started')
+  }, [])
+
+  useEffect(() => {
     try {
       const { photoPreview: _, ...draft } = form
       void _
@@ -175,6 +180,7 @@ export default function CheckNewPage() {
 
   const handleGenerate = async () => {
     setIsGenerating(true)
+    posthog.capture('form_submitted', { hasName: !!form.prospectName })
     try {
       const { prospectId } = await generateCard({
         name: form.prospectName || undefined,

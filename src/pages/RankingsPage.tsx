@@ -1,5 +1,6 @@
 import { useState, Component, type ReactNode, type ErrorInfo } from 'react'
 import { useQuery, useMutation, useAction } from 'convex/react'
+import posthog from 'posthog-js'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 
@@ -563,6 +564,7 @@ function ComingSoonModal({ onClose }: { onClose: () => void }) {
     setSubmitting(true)
     try {
       await joinWaitlist({ email })
+      posthog.capture('rankings_waitlist_joined', { email })
       setSubmitted(true)
     } finally {
       setSubmitting(false)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAction, useQuery } from 'convex/react'
+import posthog from 'posthog-js'
 import { api } from '../../convex/_generated/api'
 import type { Doc, Id } from '../../convex/_generated/dataModel'
 import { useSpeechInput } from '../hooks/useSpeechInput'
@@ -113,6 +114,10 @@ export default function NewConversationPage() {
   })
   const [isGenerating, setIsGenerating] = useState(false)
   const [initialized, setInitialized] = useState(false)
+
+  useEffect(() => {
+    posthog.capture('new_conversation_started', { prospectId: id })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (conversations !== undefined && !initialized) {
