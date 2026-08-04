@@ -1,4 +1,5 @@
 import { useAuthActions } from '@convex-dev/auth/react'
+import { Link } from 'react-router-dom'
 
 export default function AuthScreen() {
   const { signIn } = useAuthActions()
@@ -54,6 +55,9 @@ export default function AuthScreen() {
       <p className="text-surface/30 text-xs mt-8 text-center max-w-xs">
         Your data is private and only visible to you
       </p>
+      <Link to="/privacy" className="text-surface/30 text-xs mt-3 underline underline-offset-2 hover:text-surface/50 transition-colors">
+        Privacy Policy
+      </Link>
     </div>
   )
 }

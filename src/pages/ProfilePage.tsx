@@ -95,6 +95,19 @@ export default function ProfilePage() {
           </div>
           <button
             type="button"
+            onClick={() => navigate('/privacy')}
+            className="w-full flex items-center px-4 py-4 gap-3 active:bg-surface-dim transition-colors border-b border-surface-dark"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="#9b2335" strokeWidth={2} className="w-5 h-5 shrink-0">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="text-sm font-medium text-gray-700">Privacy Policy</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth={2} className="w-4 h-4 ml-auto shrink-0">
+              <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <button
+            type="button"
             onClick={() => void signOut()}
             className="w-full flex items-center px-4 py-4 gap-3 active:bg-red-50 transition-colors"
           >

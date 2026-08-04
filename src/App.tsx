@@ -14,6 +14,7 @@ import PreferencePage from './pages/PreferencePage'
 import ResultPage from './pages/ResultPage'
 import ProspectDetailPage from './pages/ProspectDetailPage'
 import NewConversationPage from './pages/NewConversationPage'
+import PrivacyPage from './pages/PrivacyPage'
 
 function LoadingScreen() {
   return (
@@ -37,7 +38,8 @@ function AppLayout() {
     location.pathname.startsWith('/check/') ||
     location.pathname.startsWith('/result/') ||
     location.pathname.startsWith('/profile/preferences/') ||
-    location.pathname.startsWith('/prospects/')
+    location.pathname.startsWith('/prospects/') ||
+    location.pathname === '/privacy'
 
   return (
     <div className="relative h-full flex flex-col overflow-hidden bg-surface">
@@ -52,6 +54,7 @@ function AppLayout() {
           <Route path="/profile/preferences/:category" element={<PreferencePage />} />
           <Route path="/prospects/:id" element={<ProspectDetailPage />} />
           <Route path="/prospects/:id/new-conversation" element={<NewConversationPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
@@ -64,6 +67,7 @@ function AuthGate() {
   const { isLoading, isAuthenticated } = useConvexAuth()
   const upsertUser = useMutation(api.users.upsertUser)
   const currentUser = useQuery(api.users.getCurrentUser)
+  const location = useLocation()
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -80,8 +84,8 @@ function AuthGate() {
     }
   }, [isAuthenticated, currentUser])
 
-  if (isLoading) return <LoadingScreen />
-  if (!isAuthenticated) return <AuthScreen />
+  if (isLoading && location.pathname !== '/privacy') return <LoadingScreen />
+  if (!isAuthenticated && location.pathname !== '/privacy') return <AuthScreen />
   return <AppLayout />
 }
 
