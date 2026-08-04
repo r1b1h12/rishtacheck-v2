@@ -5,7 +5,8 @@ export default function AuthScreen() {
   const { signIn } = useAuthActions()
 
   return (
-    <div className="flex flex-col h-full bg-primary items-center justify-center px-8">
+    <div className="flex flex-col h-full bg-primary items-center px-8">
+      <div className="flex-1 flex flex-col items-center justify-center">
       {/* Branding */}
       <div className="text-center mb-14">
         <div className="w-16 h-16 rounded-2xl bg-white/10 border border-accent/30 flex items-center justify-center mx-auto mb-6">
@@ -52,10 +53,12 @@ export default function AuthScreen() {
         Continue with Google
       </button>
 
-      <p className="text-surface/30 text-xs mt-8 text-center max-w-xs">
+      <p className="text-surface/40 text-xs mt-8 text-center max-w-xs">
         Your data is private and only visible to you
       </p>
-      <Link to="/privacy" className="text-surface/30 text-xs mt-3 underline underline-offset-2 hover:text-surface/50 transition-colors">
+      </div>
+
+      <Link to="/privacy" className="text-surface/50 text-xs mb-10 underline underline-offset-2">
         Privacy Policy
       </Link>
     </div>
