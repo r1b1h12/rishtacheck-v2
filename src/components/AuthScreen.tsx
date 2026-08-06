@@ -74,21 +74,23 @@ function ErrorMsg({ msg }: { msg: string }) {
 }
 
 function friendlyError(err: unknown, mode: Mode): string {
-  const raw = (err instanceof Error ? err.message : String(err)).toLowerCase()
+  const raw = err instanceof Error ? err.message : String(err)
+  const lower = raw.toLowerCase()
   if (mode === 'signin') {
-    if (raw.includes('invalid credentials')) return 'Incorrect password. Try again.'
-    if (raw.includes('not found') || raw.includes('no account')) return 'No account found with this email. Create one?'
+    if (raw === 'InvalidAccountId') return 'No account found with this email. Create one?'
+    if (raw === 'InvalidSecret') return 'Incorrect password. Try again.'
+    if (lower.includes('invalid credentials')) return 'Incorrect password. Try again.'
   }
   if (mode === 'signup') {
-    if (raw.includes('already') || raw.includes('exists') || raw.includes('duplicate')) {
+    if (lower.includes('already exists') || lower.includes('duplicate')) {
       return 'An account with this email already exists. Sign in instead?'
     }
   }
   if (mode === 'forgot') {
-    if (raw.includes('not enabled') || raw.includes('not configured')) {
+    if (lower.includes('not enabled') || lower.includes('not configured')) {
       return 'Password reset unavailable. Email buildwithrhea@gmail.com for help.'
     }
-    if (raw.includes('not found') || raw.includes('invalid')) return 'No account found with this email.'
+    if (raw === 'InvalidAccountId') return 'No account found with this email.'
   }
   return 'Something went wrong. Please try again.'
 }
