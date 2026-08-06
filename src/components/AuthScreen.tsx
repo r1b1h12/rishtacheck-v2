@@ -68,45 +68,20 @@ function PasswordInput({
   )
 }
 
-function ErrorMsg({ msg }: { msg: string }) {
-  if (!msg) return null
-  return <p className="text-red-300 text-xs leading-relaxed px-0.5">{msg}</p>
-}
-
-function friendlyError(err: unknown, mode: Mode): string {
-  const raw = err instanceof Error ? err.message : String(err)
-  const lower = raw.toLowerCase()
-  if (mode === 'signin') {
-    if (raw === 'InvalidAccountId') return 'No account found with this email. Create one?'
-    if (raw === 'InvalidSecret') return 'Incorrect password. Try again.'
-    if (lower.includes('invalid credentials')) return 'Incorrect password. Try again.'
-  }
-  if (mode === 'signup') {
-    if (lower.includes('already exists') || lower.includes('duplicate')) {
-      return 'An account with this email already exists. Sign in instead?'
-    }
-  }
-  if (mode === 'forgot') {
-    if (lower.includes('not enabled') || lower.includes('not configured')) {
-      return 'Password reset unavailable. Email buildwithrhea@gmail.com for help.'
-    }
-    if (raw === 'InvalidAccountId') return 'No account found with this email.'
-  }
-  return 'Something went wrong. Please try again.'
-}
-
 export default function AuthScreen() {
   const { signIn } = useAuthActions()
   const [mode, setMode] = useState<Mode>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [showForgotHint, setShowForgotHint] = useState(false)
   const [loading, setLoading] = useState(false)
   const [resetSent, setResetSent] = useState(false)
 
   function switchMode(next: Mode) {
     setMode(next)
     setError('')
+    setShowForgotHint(false)
     setResetSent(false)
   }
 
@@ -117,15 +92,32 @@ export default function AuthScreen() {
   async function handleEmailAuth(e: FormEvent) {
     e.preventDefault()
     setError('')
+    setShowForgotHint(false)
     if (!validateEmail(email)) { setError('Enter a valid email address.'); return }
     if (password.length < 8) { setError('Password must be at least 8 characters.'); return }
     const flow: string = mode === 'signup' ? 'signUp' : 'signIn'
-    console.log('[AuthScreen] signIn call:', { email, flow, mode })
     setLoading(true)
     try {
       await signIn('password', { email, password, flow })
     } catch (err) {
-      setError(friendlyError(err, mode))
+      const raw = err instanceof Error ? err.message : String(err)
+      const lower = raw.toLowerCase()
+      if (mode === 'signin') {
+        if (raw === 'InvalidAccountId') {
+          setError('No account found with this email. Please create an account.')
+        } else if (raw === 'InvalidSecret' || lower.includes('invalid credentials')) {
+          setError('Incorrect password. Try again.')
+          setShowForgotHint(true)
+        } else {
+          setError('Something went wrong. Please try again.')
+        }
+      } else if (mode === 'signup') {
+        if (lower.includes('already exists') || lower.includes('duplicate')) {
+          setError('An account already exists with this email. Please sign in.')
+        } else {
+          setError('Something went wrong. Please try again.')
+        }
+      }
     } finally {
       setLoading(false)
     }
@@ -140,7 +132,15 @@ export default function AuthScreen() {
       await signIn('password', { email, flow: 'reset' })
       setResetSent(true)
     } catch (err) {
-      setError(friendlyError(err, 'forgot'))
+      // Always show the neutral success message — never reveal whether an account exists.
+      // This covers both "not enabled" (reset not configured) and "InvalidAccountId" cases.
+      const raw = err instanceof Error ? err.message : String(err)
+      const lower = raw.toLowerCase()
+      if (lower.includes('not enabled') || lower.includes('not configured') || raw === 'InvalidAccountId') {
+        setResetSent(true)
+      } else {
+        setError('Something went wrong. Please try again.')
+      }
     } finally {
       setLoading(false)
     }
@@ -175,31 +175,28 @@ export default function AuthScreen() {
                 </div>
                 <h2 className="text-surface text-xl font-bold">Reset password</h2>
                 <p className="text-surface/50 text-sm mt-2 leading-relaxed">
-                  {resetSent
-                    ? 'Check your inbox for a reset link.'
-                    : "We'll send a reset link to your email."}
+                  Enter your email and we'll send a reset link.
                 </p>
               </div>
 
               {resetSent ? (
                 <div className="bg-white/10 border border-accent/30 rounded-2xl px-5 py-5 text-center">
-                  <p className="text-accent font-semibold text-sm">Email sent!</p>
-                  <p className="text-surface/60 text-xs mt-1.5 leading-relaxed">
-                    Didn't get it? Check your spam folder, or{' '}
-                    <button
-                      type="button"
-                      onClick={() => setResetSent(false)}
-                      className="underline underline-offset-2"
-                    >
-                      try again
-                    </button>
-                    .
+                  <p className="text-accent font-semibold text-sm">Check your email</p>
+                  <p className="text-surface/60 text-xs mt-2 leading-relaxed">
+                    If an account exists, a reset link has been sent to your email.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signin')}
+                    className="mt-4 text-surface/50 text-xs underline underline-offset-2"
+                  >
+                    Back to sign in
+                  </button>
                 </div>
               ) : (
                 <form onSubmit={handleReset} className="space-y-3">
                   <EmailInput value={email} onChange={setEmail} />
-                  <ErrorMsg msg={error} />
+                  {error && <p className="text-red-300 text-xs leading-relaxed px-0.5">{error}</p>}
                   <button
                     type="submit"
                     disabled={loading}
@@ -282,7 +279,20 @@ export default function AuthScreen() {
                     onChange={setPassword}
                     autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   />
-                  <ErrorMsg msg={error} />
+                  {error && (
+                    <div className="space-y-1.5">
+                      <p className="text-red-300 text-xs leading-relaxed px-0.5">{error}</p>
+                      {showForgotHint && (
+                        <button
+                          type="button"
+                          onClick={() => switchMode('forgot')}
+                          className="text-surface/60 text-xs underline underline-offset-2 px-0.5"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <button
                     type="submit"
                     disabled={loading}
@@ -294,7 +304,7 @@ export default function AuthScreen() {
                   </button>
                 </form>
 
-                {mode === 'signin' && (
+                {mode === 'signin' && !showForgotHint && (
                   <button
                     type="button"
                     onClick={() => switchMode('forgot')}
