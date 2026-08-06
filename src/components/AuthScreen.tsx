@@ -119,9 +119,11 @@ export default function AuthScreen() {
     setError('')
     if (!validateEmail(email)) { setError('Enter a valid email address.'); return }
     if (password.length < 8) { setError('Password must be at least 8 characters.'); return }
+    const flow: string = mode === 'signup' ? 'signUp' : 'signIn'
+    console.log('[AuthScreen] signIn call:', { email, flow, mode })
     setLoading(true)
     try {
-      await signIn('password', { email, password, flow: mode === 'signup' ? 'signUp' : 'signIn' })
+      await signIn('password', { email, password, flow })
     } catch (err) {
       setError(friendlyError(err, mode))
     } finally {
